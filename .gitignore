@@ -3,3 +3,7 @@ node_modules/
 .github_repo
 .env
 .env.*
+.vercel/
+.grok/preview.log
+.grok/status
+.node_modules.lock
