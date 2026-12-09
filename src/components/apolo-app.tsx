@@ -398,6 +398,7 @@ function FollowScreen({ code, onBack }: { code: string; onBack: () => void }) {
               </Button>
             </>
           ) : null}
+          <PanicButton freshFix={link.selfFix} />
           <Button variant="ghost" block onClick={onBack}>
             Parar de acompanhar
           </Button>
