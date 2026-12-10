@@ -9,7 +9,6 @@ import {
   useFollowers,
   type PanicAlert as PanicAlertData,
 } from "@/lib/panic-client";
-import { TrackMap } from "@/components/track-map";
 import { usePlace } from "@/lib/use-place";
 import { Button } from "@/components/ui/button";
 
@@ -61,7 +60,7 @@ export function PanicButton({ freshFix }: { freshFix?: Fix | null }) {
 function PanicPlace({ fix }: { fix: { lat: number; lng: number } }) {
   const place = usePlace(fix);
   if (!place) return null;
-  return <p className="map-place">{place}</p>;
+  return <p className="text-sm text-fg">{place}</p>;
 }
 
 export function PanicAlert({
@@ -98,10 +97,9 @@ export function PanicAlert({
           Um aparelho que você acompanhou enviou a posição {formatAge(alert.at, now)}.
           {extra > 0 ? ` Há mais ${extra} aviso${extra === 1 ? "" : "s"}.` : ""}
         </p>
-      </div>
-      <div className="relative mt-4 min-h-48 flex-1">
-        <TrackMap pins={[pin]} followId="panic" />
-        <PanicPlace fix={pin} />
+        <div className="mt-4">
+          <PanicPlace fix={pin} />
+        </div>
       </div>
       <footer className="border-t border-line bg-surface px-4 pt-4 pb-safe">
         <div className="mx-auto flex w-full max-w-lg flex-col gap-3">
@@ -116,7 +114,7 @@ export function PanicAlert({
             target="_blank"
             rel="noreferrer"
           >
-            Abrir no OpenStreetMap
+            Abrir localização no mapa
           </a>
           <Button block onClick={onClose}>
             Entendi

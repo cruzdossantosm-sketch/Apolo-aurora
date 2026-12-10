@@ -21,7 +21,6 @@ import {
 import { useApoloLink } from "@/lib/use-apolo-link";
 import { usePlace } from "@/lib/use-place";
 import { Button } from "@/components/ui/button";
-import { TrackMap, type MapPin } from "@/components/track-map";
 import { PanicAlert, PanicButton } from "@/components/panic";
 import { usePanicInbox } from "@/lib/panic-client";
 
@@ -152,61 +151,46 @@ function RoleButton({
     <button
       type="button"
       onClick={onClick}
-      className={`tap flex w-full items-center gap-4 rounded-3xl bg-surface p-4 text-left shadow-ring transition-colors duration-150 ease-out hover:bg-surface-2 ${delay}`}
+      className={`tap flex items-start gap-4 rounded-2xl border border-line bg-surface p-4 text-left ${delay}`}
     >
-      <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-bg text-gold">{icon}</span>
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-bg text-gold">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-sm text-gold">{index}</span>
-        <span className="mt-0.5 block text-base font-medium text-fg">{title}</span>
-        <span className="mt-0.5 block text-sm text-muted">{body}</span>
+        <span className="text-xs font-medium tracking-wide text-muted">{index}</span>
+        <span className="mt-1 block font-medium text-fg">{title}</span>
+        <span className="mt-1 block text-sm text-muted">{body}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
+      <ChevronRight className="mt-1 size-5 shrink-0 text-muted" aria-hidden="true" />
     </button>
   );
 }
 
 function JoinScreen({ onBack, onJoin }: { onBack: () => void; onJoin: (code: string) => void }) {
-  const [draft, setDraft] = useState("");
-  const ready = draft.length === CODE_LENGTH;
+  const [raw, setRaw] = useState("");
+  const code = normalizeCode(raw);
+  const ready = code.length === CODE_LENGTH;
 
   return (
-    <main className="fixed inset-0 flex flex-col bg-bg">
+    <section className="fixed inset-0 flex flex-col bg-bg">
       <TopBar title="Acompanhar" onBack={onBack} />
-      <form
-        className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-10 pb-safe"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (ready) onJoin(draft);
-        }}
-      >
-        <p className="text-sm text-muted">Código do aparelho acompanhado</p>
-        <label className="mt-6 block">
-          <span className="sr-only">Código de 6 caracteres</span>
-          <input
-            className="code-field code-mark"
-            value={draft}
-            placeholder="AB3K9Q"
-            inputMode="text"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            autoComplete="off"
-            enterKeyHint="go"
-            maxLength={16}
-            onChange={(e) => setDraft(normalizeCode(e.target.value))}
-          />
-        </label>
-        <p className="mt-4 text-sm text-muted">
-          Peça o código a quem está sendo acompanhado. Os dois aparelhos precisam ficar com o Apolo
-          aberto.
-        </p>
-        <div className="mt-auto pt-8">
-          <Button type="submit" block disabled={!ready}>
-            Ver no mapa
-          </Button>
-        </div>
-      </form>
-    </main>
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 px-4 pt-6 pb-safe">
+        <p className="text-muted">Digite o código de 6 caracteres que o outro aparelho mostra.</p>
+        <input
+          className="code-field w-full rounded-2xl border border-line bg-surface px-4 py-4 text-center font-display text-3xl tracking-[0.35em] text-fg outline-none focus:border-gold"
+          value={raw}
+          onChange={(e) => setRaw(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH))}
+          inputMode="text"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={CODE_LENGTH}
+          aria-label="Código"
+          placeholder="······"
+        />
+        <Button block disabled={!ready} onClick={() => ready && onJoin(code)}>
+          Ver no mapa
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -216,10 +200,6 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const status = linkStatus(link.registered, link.peers);
-  const pins = useMemo<MapPin[]>(() => {
-    if (!link.selfFix) return [];
-    return [{ id: "self", ...link.selfFix, self: true }];
-  }, [link.selfFix]);
 
   async function copy() {
     const ok = await writeClipboard(code);
@@ -249,17 +229,7 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
   return (
     <section className="fixed inset-0 flex flex-col bg-bg">
       <TopBar title="Sendo acompanhado" hint={formatCode(code)} onBack={onBack} />
-      <div className="relative min-h-48 flex-1">
-        <TrackMap pins={pins} followId="self" />
-        <PlaceChip fix={link.selfFix} />
-        {pins.length === 0 ? (
-          <p className="pointer-events-none absolute inset-x-6 top-16 text-center text-sm text-muted">
-            O mapa mostra a sua posição assim que o GPS responder.
-          </p>
-        ) : null}
-      </div>
-      <footer className="max-h-[58%] overflow-y-auto border-t border-line bg-surface px-4 pt-4 pb-safe">
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pt-5 pb-safe">
           <StatusPill tone={status.tone} label={status.label} />
           <PanicButton freshFix={link.selfFix} />
           <div>
@@ -273,6 +243,8 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
           ) : (
             <FixLine fix={link.selfFix} now={now} />
           )}
+          <PlaceLine fix={link.selfFix} />
+          <OsmLink fix={link.selfFix} />
           {status.tone === "bad" ? (
             <p className="text-sm text-pretty text-muted">
               Algumas redes bloqueiam a ligação direta. Deixe os dois com o Apolo aberto e tente de
@@ -294,7 +266,6 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
               Enviar
             </Button>
           </div>
-          <OsmLink fix={link.selfFix} />
           {link.geoStatus === "denied" || link.geoStatus === "error" || link.geoStatus === "unsupported" ? (
             <Button variant="quiet" block onClick={link.retryGps}>
               Tentar o GPS de novo
@@ -308,8 +279,7 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
           <Button variant="ghost" block onClick={onBack}>
             Encerrar compartilhamento
           </Button>
-        </div>
-      </footer>
+      </div>
     </section>
   );
 }
@@ -317,7 +287,6 @@ function EmitScreen({ code, onBack }: { code: string; onBack: () => void }) {
 function FollowScreen({ code, onBack }: { code: string; onBack: () => void }) {
   const link = useApoloLink("watcher", code);
   const now = useNow(true);
-  const [trail, setTrail] = useState<Array<{ lat: number; lng: number }>>([]);
   const [last, setLast] = useState<Fix | null>(null);
   const status = linkStatus(link.registered, link.peers);
 
@@ -340,43 +309,17 @@ function FollowScreen({ code, onBack }: { code: string; onBack: () => void }) {
   useEffect(() => {
     if (!live) return;
     setLast(live);
-    setTrail((prev) => {
-      const point = { lat: live.lat, lng: live.lng };
-      const tail = prev[prev.length - 1];
-      if (tail && distanceMeters(tail, point) < 8) return prev;
-      return [...prev, point].slice(-40);
-    });
   }, [live]);
 
   const shown = live ?? (link.peers.length === 0 ? last : null);
   const stale = !live && shown != null;
-
-  const pins = useMemo<MapPin[]>(() => {
-    const list: MapPin[] = [];
-    if (shown) list.push({ id: newest?.id ?? "last", ...shown });
-    if (link.selfFix) list.push({ id: "self", ...link.selfFix, self: true });
-    return list;
-  }, [shown, newest?.id, link.selfFix]);
-
-  const followId = shown ? (newest?.id ?? "last") : link.selfFix ? "self" : undefined;
   const apart =
     link.selfFix && shown ? formatDistance(distanceMeters(link.selfFix, shown)) : null;
 
   return (
     <section className="fixed inset-0 flex flex-col bg-bg">
       <TopBar title="Acompanhando" hint={formatCode(code)} onBack={onBack} />
-      <div className="relative min-h-48 flex-1">
-        <TrackMap pins={pins} trail={trail} followId={followId} />
-        <PlaceChip fix={shown} />
-        {!shown ? (
-          <p className="pointer-events-none absolute inset-x-6 top-16 text-center text-sm text-muted">
-            Aguardando a posição do outro aparelho. Ele precisa estar com o Apolo aberto neste
-            código.
-          </p>
-        ) : null}
-      </div>
-      <footer className="max-h-[58%] overflow-y-auto border-t border-line bg-surface px-4 pt-4 pb-safe">
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 overflow-y-auto px-4 pt-5 pb-safe">
           <StatusPill tone={status.tone} label={status.label} />
           <div>
             <p className="text-sm text-muted">{stale ? "Última posição" : "Aparelho acompanhado"}</p>
@@ -384,7 +327,15 @@ function FollowScreen({ code, onBack }: { code: string; onBack: () => void }) {
               {shown ? formatAge(shown.at, now) : "Sem sinal ainda"}
             </p>
           </div>
-          <FixLine fix={shown} now={now} hideAge />
+          {!shown ? (
+            <p className="text-sm text-muted">
+              Aguardando a posição do outro aparelho. Ele precisa estar com o Apolo aberto neste
+              código.
+            </p>
+          ) : (
+            <FixLine fix={shown} now={now} hideAge />
+          )}
+          <PlaceLine fix={shown} />
           {apart ? <p className="text-sm text-fg">A cerca de {apart} de você</p> : null}
           <OsmLink fix={shown} />
           {status.tone === "bad" ? (
@@ -398,33 +349,35 @@ function FollowScreen({ code, onBack }: { code: string; onBack: () => void }) {
               </Button>
             </>
           ) : null}
-          <PanicButton freshFix={link.selfFix} />
           <Button variant="ghost" block onClick={onBack}>
             Parar de acompanhar
           </Button>
-        </div>
-      </footer>
+      </div>
     </section>
   );
 }
 
-function PlaceChip({ fix }: { fix: { lat: number; lng: number } | null }) {
+function PlaceLine({ fix }: { fix: { lat: number; lng: number } | null }) {
   const place = usePlace(fix);
   if (!place) return null;
-  return <p className="map-place">{place}</p>;
+  return <p className="text-sm text-fg">{place}</p>;
 }
 
 function OsmLink({ fix }: { fix: Fix | null }) {
-  if (!fix) return null;
+  const className =
+    "tap inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-gold px-5 text-sm font-medium text-gold-ink disabled:opacity-40";
+  if (!fix) {
+    return (
+      <button type="button" className={className} disabled>
+        <MapPinned className="size-4" aria-hidden="true" />
+        Abrir localização no mapa
+      </button>
+    );
+  }
   return (
-    <a
-      className="tap inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-surface-2 px-5 text-sm font-medium text-fg"
-      href={osmUrl(fix.lat, fix.lng)}
-      target="_blank"
-      rel="noreferrer"
-    >
+    <a className={className} href={osmUrl(fix.lat, fix.lng)} target="_blank" rel="noreferrer">
       <MapPinned className="size-4" aria-hidden="true" />
-      Abrir no OpenStreetMap
+      Abrir localização no mapa
     </a>
   );
 }
