@@ -21,7 +21,7 @@ Qualquer aparelho pode enviar um pedido de ajuda com a posição atual para os *
 | --- | --- |
 | Framework | [TanStack Start](https://tanstack.com/start) + React 19 + TypeScript |
 | Estilo | Tailwind CSS v4, ícones [lucide](https://lucide.dev) |
-| Mapa | [Leaflet](https://leafletjs.com) com tiles do OpenStreetMap/CARTO |
+| Mapa | [Google Maps](https://developers.google.com/maps) (Maps JavaScript API) quando há chave; senão [Leaflet](https://leafletjs.com) com tiles do OpenStreetMap/CARTO |
 | Tempo real | WebRTC (malha peer-to-peer) com sinalização em `/api/rtc` |
 | Banco de dados | Postgres: [Neon](https://neon.tech) em produção (`DATABASE_URL`) e [PGlite](https://pglite.dev) local |
 | Validação | Zod |
@@ -68,6 +68,16 @@ scripts/          Build, migrations, preview e testes de infraestrutura
 server/           Middleware da plataforma
 public/           Ícones e imagem de compartilhamento
 ```
+
+## Mapa do Google
+
+O app usa o Google Maps quando a variável `VITE_GOOGLE_MAPS_API_KEY` está definida. Sem a chave, ou se o Google recusar a chave ou falhar ao carregar, o app usa automaticamente o mapa de reserva (OpenStreetMap), então nunca fica sem mapa.
+
+1. No [Google Cloud Console](https://console.cloud.google.com), crie um projeto, ative o faturamento e habilite a **Maps JavaScript API**.
+2. Crie uma chave de API em *APIs e serviços → Credenciais*.
+3. Restrinja a chave: em *Restrições de aplicativo*, escolha **Referenciadores HTTP** e informe o endereço do app (por exemplo `https://apolo-aurora.vercel.app/*`); em *Restrições de API*, escolha só a **Maps JavaScript API**. A chave fica visível no navegador, por isso a restrição é obrigatória.
+4. Na Vercel (Settings → Environment Variables), crie `VITE_GOOGLE_MAPS_API_KEY` e faça um novo deploy. A variável é lida no build.
+5. Opcional: `VITE_GOOGLE_MAPS_MAP_ID` para usar um estilo próprio (o padrão é `DEMO_MAP_ID`).
 
 ## Deploy
 
