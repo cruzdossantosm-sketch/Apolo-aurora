@@ -73,6 +73,18 @@ public/           Ícones e imagem de compartilhamento
 
 O deploy é feito na Vercel. Defina a variável `DATABASE_URL` (Postgres/Neon) nas configurações do projeto. O comando `npm run build` aplica as migrations pendentes a cada deploy.
 
+### TURN (recomendado)
+
+Sem TURN, a ligação entre aparelhos falha em muitas redes (4G, Wi‑Fi com isolamento de clientes). Cadastre um provedor TURN (Metered, Xirsys, Twilio etc.) e, na Vercel, adicione:
+
+| Variável | Exemplo |
+| --- | --- |
+| `VITE_TURN_URL` | `turn:seu.host:80,turns:seu.host:443` |
+| `VITE_TURN_USERNAME` | usuário do provedor |
+| `VITE_TURN_CREDENTIAL` | senha do provedor |
+
+Opcional: `VITE_STUN_URLS` (lista separada por vírgula). Depois do cadastro, faça **Redeploy**.
+
 Login e contas de usuário **estão desligados** (`VITE_AUTH_ENABLED=false` em `.grok/app-env.json`). O schema de autenticação existe em `migrations/auth/`, mas não é aplicado.
 
 ## Privacidade
