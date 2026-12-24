@@ -1,4 +1,5 @@
 export { defaultIceServers } from "./ice";
+export { P2PRoom } from "./p2p-room";
 export type {
   SignalKind,
   PeerRow,
@@ -6,5 +7,4 @@ export type {
   RtcPollResponse,
   PeerInfo,
   P2PRoomOptions,
-} from "./p2p-types";
-export { P2PRoom } from "./p2p-room";
+} from "./p2p-room";
